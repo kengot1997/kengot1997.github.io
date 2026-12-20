@@ -1,5 +1,17 @@
 document.getElementById('copyright-year').textContent = new Date().getFullYear();
 
+const newsPreviewLimit = 5;
+const newsItems = [...document.querySelectorAll('#news > .news-list > li')];
+const olderNewsItems = newsItems.slice(newsPreviewLimit);
+
+if (olderNewsItems.length > 0) {
+  const newsMore = document.querySelector('#news .news-more');
+  const olderNewsList = newsMore.querySelector('ol');
+  olderNewsList.start = newsPreviewLimit + 1;
+  olderNewsList.append(...olderNewsItems);
+  newsMore.hidden = false;
+}
+
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let releaseMagic = () => {};
 let clearMagic = () => {};
@@ -386,15 +398,17 @@ const navLinks = [...document.querySelectorAll('.site-nav a')];
 const sections = navLinks.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
 
 if ('IntersectionObserver' in window) {
+  const visibleSections = new Set();
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      navLinks.forEach((link) => {
-        const active = link.getAttribute('href') === `#${entry.target.id}`;
-        if (active) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
+      if (entry.isIntersecting) visibleSections.add(entry.target.id);
+      else visibleSections.delete(entry.target.id);
     }
+    const currentSection = [...sections].reverse().find((section) => visibleSections.has(section.id));
+    navLinks.forEach((link) => {
+      if (currentSection && link.getAttribute('href') === `#${currentSection.id}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
   }, { rootMargin: '-25% 0px -65% 0px' });
   sections.forEach((section) => observer.observe(section));
 }
